@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rust Workshop · Short demonstrations</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--navy:#102433;--rust:#9d441c;--teal:#096759}
+body{background:#f6f5f0;color:var(--navy);font:17px/1.45 system-ui,sans-serif;margin:0 auto;max-width:1320px;padding:16px 3vw 40px}
+header,.controls,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:14px}
+h1{font-size:clamp(24px,2.4vw,35px);margin:0;letter-spacing:-.04em}
+header small,h2{text-transform:uppercase;font:700 14px/1.4 ui-monospace,monospace;letter-spacing:.08em;color:var(--rust);margin:0}
+button,select{background:white;color:var(--navy);font:inherit;font-weight:570;border:1px solid #92a4a8;border-radius:6px;min-height:43px;padding:8px 12px;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:var(--teal);background:#f2fffb}
+:focus-visible{outline:3px solid #158276;outline-offset:3px}
+button:disabled{opacity:.52;cursor:default}
+#toggle{background:var(--navy);color:white;min-width:88px;border:1px solid var(--navy)}
+video{width:100%;display:block;aspect-ratio:16/9;background:var(--navy);cursor:pointer;border-radius:9px}
+.controls{justify-content:flex-start;gap:9px;margin-top:12px}
+.controls label{margin-left:auto;display:flex;align-items:center;gap:5px}
+input{accent-color:var(--teal);width:20px;height:20px;cursor:pointer}
+#count{font:600 15px ui-monospace,monospace;color:#384e56}
+#info{font-size:15px;min-height:1.5em;color:#354b54;margin:9px 0}
+a{color:var(--teal);font-weight:600}
+footer{border-top:1px solid #b9c6ca;margin-top:8px;padding-top:12px}
+#steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:7px;margin-top:8px}
+#steps button{font-size:15px;text-align:left;font-weight:500;border-color:#c6d0ce;display:flex;align-items:center;gap:9px}
+#steps span{font:600 14px ui-monospace,monospace;color:var(--rust)}
+#steps [aria-current]{border:1px solid var(--teal);background:#dcf4ec;color:#104138}
+@media(min-width:950px) and (max-height:850px){body{max-width:calc(157vh - 150px)}}
+@media(max-width:650px){body{padding:10px 12px 28px}.controls label{margin-left:0}.controls button{padding:6px 9px;font-size:16px}header{gap:6px}#count{font-size:13px}select{font-size:16px}}
+</style>
+<header>
+  <div><small><a href="../Workshop.html">← Rust Workshop</a></small><h1>Short demonstrations</h1></div>
+  <select id="lesson" aria-label="Choose a film">
+    <option value="0">01 · Your first Rust test</option>
+    <option value="1">02 · Borrowing a channel label</option>
+  </select>
+</header>
+<main>
+  <video id="clip" playsinline muted preload="auto" aria-label="Captioned Rust code demonstration"></video>
+  <div class="controls">
+    <button id="toggle">Play</button>
+    <button id="previous">Previous</button>
+    <button id="replay">Repeat step</button>
+    <button id="next">Next</button>
+    <output id="count"></output>
+    <label><input type="checkbox" id="read"> Read captions aloud</label>
+  </div>
+  <p role="status" id="info"></p>
+  <footer><h2>Jump to a step</h2><a id="transcript" href="01-First-Test.txt">Transcript and working code</a></footer>
+  <nav id="steps" aria-label="Steps"></nav>
+  <footer style="margin-top:24px">
+    <a id="practice" href="../Workshop.html#03">Try lesson 03</a>
+    <a href="https://github.com/GWB2025/rust-workshop">View on GitHub</a>
+  </footer>
+  <noscript>Open the MP4 files in this folder directly to watch the captioned films.</noscript>
+</main>
+<script>
+'use strict';
+const films=[["01-First-Test", "Your first Rust test", [[0, "Can the meter show half a volt?", "Create a library called meter in a fresh directory. Open its src/lib.rs file and replace the sample code."], [7, "Write the test first", "The test attribute tells Rust to run this function as a test. Give it a name that describes the case."], [14, "Specify the expected reading", "The assertion compares the result on the left with the prediction on the right. Half a volt is exact in binary."], [22, "Try a first implementation", "Add the function above the test. It takes an unsigned 16-bit integer and returns a floating-point value."], [30, "Predict the result before running", "Pause here. What does the division inside the brackets produce? Run cargo test with the library flag."], [36, "Read the failing assertion", "The code compiles, but the test fails. It has caught a conversion that silently loses the fractional part."], [43, "Find where the fraction disappears", "Both operands are integers. Dividing five hundred by a thousand gives zero, and converting zero afterwards cannot recover the fraction."], [51, "Convert before dividing", "Move the closing bracket to just after the reading. Divide by a floating-point literal so the fraction survives."], [59, "Run the same test again", "The original assertion now passes. Keeping the test unchanged lets us see what the fix achieved."], [65, "Could a constant pass the test?", "Imagine returning half a volt for every input. The first test would still pass. What second example would expose that mistake?"], [73, "Add an independent check", "Keep the corrected formula. Append a second test for two thousand millivolts, which should produce exactly two volts."], [81, "Now test the zero reading", "Both checks pass. Add a third test for zero, then restore the integer division. Which test fails, and why?"]]], ["02-Borrowing", "Borrowing a channel label", [[0, "Can we print the same label twice?", "Create a new binary package called label. Replace the sample in src/main.rs with the program on the next screen."], [7, "Start with an owned string", "The variable called label owns a String. Its buffer holds the three characters in the channel name."], [14, "Inspect the parameter type", "The show function asks for a String by value. That tells the caller to hand over ownership."], [21, "Trace the transfer of ownership", "The call moves the String into the parameter called text. A move transfers ownership without duplicating the buffer."], [28, "What happens when show returns?", "If we remove the last print, the program runs. As show returns, its local String is dropped and releases its storage."], [36, "Ask the compiler", "Compilation stops with both prints present. Line seven moves the value and line eight tries to reuse it."], [43, "What does show actually need?", "The function only prints the text. It can borrow a view for the duration of the call."], [50, "Borrow a string slice", "Use a shared reference to a string slice. The ampersand marks a reference. Now edit the caller."], [57, "Change the call site", "Borrow label with an ampersand. Rust converts the reference to a string slice here because that is what show expects."], [65, "Follow the owner through the call", "The parameter now refers to the existing text. When show returns, the owner in main still holds the buffer."], [72, "Use the original value again", "Run the revised program. Main can still print the label. The call needs no extra String allocation."], [79, "Try a string literal", "Add a call using a literal. A string literal already has the right reference type, so both calls work."]]]];
+const el=id=>document.getElementById(id);
+const [clip,lesson,read,info,toggle,steps]=['clip','lesson','read','info','toggle','steps'].map(el);
+const synth=window.speechSynthesis;
+let active=false, captions=[], step=0, spoken=-1, voice=null;
+let waiting=false, speech=null, timer=0, task=0;
+const stamp=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+function voices(){
+  const local=synth ? synth.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang)) : [];
+  voice=local.find(v=>/^en[-_]GB$/i.test(v.lang)&&/Daniel/i.test(v.name))
+        ||local.find(v=>/^en[-_]GB$/i.test(v.lang))||local[0];
+  read.disabled=!voice;
+  if(!voice)read.checked=false;
+  announce();
+}
+function announce(){
+  info.textContent= !voice ? 'Captioned film. This browser reports no local English voice. You can also open the transcript.'
+    : read.checked ? 'Using '+voice.name+' on your device. Each step waits for the spoken caption to finish.'
+    : 'The MP4 has captions and no soundtrack. Select “Read captions aloud” for speech using '+voice.name+' on your device.';
+}
+function cancel(){
+  ++task;
+  clearTimeout(timer);
+  if(speech&&synth)synth.cancel();
+  speech=null;
+  waiting=false;
+  spoken=-1;
+}
+function resume(){
+  if(!active)return;
+  const request=clip.play();
+  if(request)request.catch(e=>{
+    if(e.name!=='AbortError'){
+      stop();
+      info.textContent='Select Play to resume. If the film does not open, keep this page beside the two MP4 files and open it in a browser.';
+    }
+  });
+}
+function announceStep(){
+  if(!read.checked||!voice||!active||spoken===step||speech)return;
+  spoken=step;
+  const id=++task;
+  const line=captions[step][2].replace('src/lib.rs','source directory, lib dot R S')
+    .replace('src/main.rs','source directory, main dot R S');
+  const utterance=new SpeechSynthesisUtterance(line);
+  speech=utterance;
+  utterance.voice=voice;
+  utterance.lang=voice.lang;
+  utterance.rate=1;
+  const complete=failed=>{
+    if(id!==task)return;
+    clearTimeout(timer);
+    speech=null;
+    if(failed){
+      ++task;
+      read.checked=false;
+      synth.cancel();
+      info.textContent='Speech was unavailable. Playback will continue with the on-screen captions.';
+    }
+    if(waiting){
+      waiting=false;
+      resume();
+    }
+  };
+  utterance.onend=()=>complete(false);
+  utterance.onerror=()=>complete(true);
+  timer=setTimeout(()=>complete(true),18000);
+  try{synth.speak(utterance);}catch(e){complete(true);}
+}
+function draw(){
+  toggle.textContent=active?'Pause':(clip.ended?'Replay':'Play');
+  el('count').textContent=(step+1)+' / '+captions.length;
+  el('previous').disabled=step===0;
+  el('next').disabled=step===captions.length-1;
+  Array.from(steps.children).forEach((b,i)=>{
+    if(i===step)b.setAttribute('aria-current','step');
+    else b.removeAttribute('aria-current');
+  });
+}
+function update(){
+  if(!active||waiting)return;
+  const boundary=captions[step+1]?.[0]||clip.duration;
+  if(speech&&clip.currentTime>=boundary-.35){
+    waiting=true;
+    clip.pause();
+    return;
+  }
+  if(step<captions.length-1&&clip.currentTime>=boundary){
+    ++step;
+    draw();
+  }
+  announceStep();
+}
+function stop(){
+  active=false;
+  clip.pause();
+  cancel();
+  draw();
+}
+function jump(i){
+  cancel();
+  step=Math.min(captions.length-1,Math.max(0,i));
+  clip.currentTime=captions[step][0];
+  draw();
+  if(active){resume();announceStep();}
+}
+function change(){
+  stop();
+  const [file,title,items]=films[Number(lesson.value)];
+  captions=items;
+  step=0;
+  clip.src=file+'.mp4';
+  clip.load();
+  el('transcript').href=file+'.txt';
+  const section=lesson.value==='1'?'07':'03';
+  el('practice').href='../Workshop.html#'+section;
+  el('practice').textContent='Try lesson '+section+' →';
+  steps.replaceChildren();
+  items.forEach(([t,name],i)=>{
+    const b=document.createElement('button');
+    const time=document.createElement('span');
+    time.textContent=stamp(t);
+    b.append(time,name);
+    b.onclick=()=>{jump(i);if(!active)toggle.onclick();};
+    steps.append(b);
+  });
+  draw();
+  announce();
+}
+toggle.onclick=()=>{
+  if(active){stop();return;}
+  if(clip.ended)jump(0);
+  active=true;
+  draw();
+  resume();
+  announceStep();
+};
+clip.onclick=toggle.onclick;
+clip.ontimeupdate=update;
+clip.onended=stop;
+clip.onerror=()=>{
+  stop();
+  info.textContent='Film unavailable. Extract the complete folder and keep both MP4s beside Watch.html. The transcripts also contain the code.';
+};
+el('previous').onclick=()=>jump(step-1);
+el('next').onclick=()=>jump(step+1);
+el('replay').onclick=()=>{jump(step);if(!active)toggle.onclick();};
+read.onchange=()=>{
+  cancel();
+  announce();
+  if(active){resume();announceStep();}
+};
+lesson.onchange=()=>{
+  change();
+  const hash=lesson.value==='1'?'#borrowing':'#first-test';
+  if(location.protocol!=='file:') history.replaceState(null,'',hash);
+};
+window.addEventListener('hashchange',()=>{
+  lesson.value=location.hash==='#borrowing'?'1':'0';
+  change();
+});
+if(synth)synth.addEventListener('voiceschanged',voices);
+window.addEventListener('pagehide',stop);
+lesson.value=location.hash==='#borrowing'?'1':'0';
+read.checked=false;
+voices();
+change();
+</script>
+</html>

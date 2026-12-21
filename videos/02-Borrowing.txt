@@ -1,0 +1,100 @@
+Borrowing a channel label
+=========================
+
+Follow the steps in a new directory.
+
+00:00  Can we print the same label twice?
+Create a new binary package called label. Replace the sample in src/main.rs with the program on the next screen.
+cargo new label
+cd label
+    CH1  →  Again: CH1
+
+00:07  Start with an owned string
+The variable called label owns a String. Its buffer holds the three characters in the channel name.
+    let label = String::from("CH1");
+    Owner  →  label  →  Text  →  "CH1"
+
+00:14  Inspect the parameter type
+The show function asks for a String by value. That tells the caller to hand over ownership.
+    fn show(text: String) {
+    show needs  →  a String  →  Passed  →  by value
+
+00:21  Trace the transfer of ownership
+The call moves the String into the parameter called text. A move transfers ownership without duplicating the buffer.
+    show(label);
+    Before call  →  label  →  Inside show  →  text
+
+00:28  What happens when show returns?
+If we remove the last print, the program runs. As show returns, its local String is dropped and releases its storage.
+    }
+    text is  →  dropped  →  Its buffer is  →  released
+
+00:36  Ask the compiler
+Compilation stops with both prints present. Line seven moves the value and line eight tries to reuse it.
+cargo run
+
+error[E0382]: borrow of moved
+value: `label`
+
+7 | show(label);
+8 | println!("Again: {label}");
+    Line 7  →  value moved  →  Line 8  →  used again
+
+00:43  What does show actually need?
+The function only prints the text. It can borrow a view for the duration of the call.
+    println!("{text}");
+    Read text  →  Yes  →  Keep it  →  No
+
+00:50  Borrow a string slice
+Use a shared reference to a string slice. The ampersand marks a reference. Now edit the caller.
+    fn show(text: &str) {
+    Parameter  →  text: &str  →  Access  →  shared
+
+00:57  Change the call site
+Borrow label with an ampersand. Rust converts the reference to a string slice here because that is what show expects.
+    show(&label);
+    &String  →  coerces to  →  &str
+
+01:05  Follow the owner through the call
+The parameter now refers to the existing text. When show returns, the owner in main still holds the buffer.
+    println!("{text}");
+    Owner  →  label  →  Borrower  →  text
+
+01:12  Use the original value again
+Run the revised program. Main can still print the label. The call needs no extra String allocation.
+    println!("Again: {label}");
+    CH1  →  Again: CH1  →  Success
+
+01:19  Try a string literal
+Add a call using a literal. A string literal already has the right reference type, so both calls work.
+    show("REF");
+    REF  →  CH1  →  Again: CH1
+
+Complete working example
+label/src/main.rs
+
+fn show(text: &str) {
+    println!("{text}");
+}
+
+fn main() {
+    let label = String::from("CH1");
+    show(&label);
+    println!("Again: {label}");
+}
+
+Answer to the final challenge
+
+Insert the call just before the original one so that main contains
+
+    show("REF");
+    show(&label);
+
+The output is
+
+REF
+CH1
+Again: CH1
+
+The string literal already has type &str. The existing label remains
+available because show borrows it temporarily.

@@ -1,0 +1,105 @@
+Your first Rust test
+====================
+
+Follow the steps in a new directory.
+
+00:00  Can the meter show half a volt?
+Create a library called meter in a fresh directory. Open its src/lib.rs file and replace the sample code.
+cargo new --lib meter
+cd meter
+    500 mV  →  ÷ 1 000  →  0.5 V
+
+00:07  Write the test first
+The test attribute tells Rust to run this function as a test. Give it a name that describes the case.
+    #[test]
+    One input  →  One prediction  →  One check
+
+00:14  Specify the expected reading
+The assertion compares the result on the left with the prediction on the right. Half a volt is exact in binary.
+    assert_eq!(volts(500), 0.5);
+    Left operand  →  volts(500)  →  Right operand  →  0.5
+
+00:22  Try a first implementation
+Add the function above the test. It takes an unsigned 16-bit integer and returns a floating-point value.
+    pub fn volts(mv: u16) -> f64 {
+    Input  →  u16  →  Return type  →  f64
+
+00:30  Predict the result before running
+Pause here. What does the division inside the brackets produce? Run cargo test with the library flag.
+    f64::from(mv / 1000)
+    cargo test --lib  →  Pass or fail?
+
+00:36  Read the failing assertion
+The code compiles, but the test fails. It has caught a conversion that silently loses the fractional part.
+cargo test --lib
+
+test half_volt ... FAILED
+
+assertion `left == right` failed
+  left: 0.0
+ right: 0.5
+    Actual  →  0.0 V  →  Expected  →  0.5 V
+
+00:43  Find where the fraction disappears
+Both operands are integers. Dividing five hundred by a thousand gives zero, and converting zero afterwards cannot recover the fraction.
+    f64::from(mv / 1000)
+    500 / 1000  →  0  →  f64::from(0)  →  0.0
+
+00:51  Convert before dividing
+Move the closing bracket to just after the reading. Divide by a floating-point literal so the fraction survives.
+    f64::from(mv) / 1000.0
+    f64::from(mv)  →  500.0  →  ÷ 1000.0  →  0.5
+
+00:59  Run the same test again
+The original assertion now passes. Keeping the test unchanged lets us see what the fix achieved.
+    assert_eq!(volts(500), 0.5);
+    half_volt  →  ok  →  1 passed  →  0 failed
+
+01:05  Could a constant pass the test?
+Imagine returning half a volt for every input. The first test would still pass. What second example would expose that mistake?
+    0.5
+    500 mV  →  0.5 V  →  2 000 mV  →  0.5 V ?
+
+01:13  Add an independent check
+Keep the corrected formula. Append a second test for two thousand millivolts, which should produce exactly two volts.
+    assert_eq!(volts(2000), 2.0);
+    500 mV  →  0.5 V  →  2 000 mV  →  2.0 V
+
+01:21  Now test the zero reading
+Both checks pass. Add a third test for zero, then restore the integer division. Which test fails, and why?
+cargo test --lib
+
+running 2 tests
+test two_volts ... ok
+test half_volt ... ok
+
+test result: ok. 2 passed
+    Input  →  0 mV  →  Expected  →  0.0 V
+
+Complete working example
+meter/src/lib.rs
+
+pub fn volts(mv: u16) -> f64 {
+    f64::from(mv) / 1000.0
+}
+
+#[test]
+fn half_volt() {
+    assert_eq!(volts(500), 0.5);
+}
+
+#[test]
+fn two_volts() {
+    assert_eq!(volts(2000), 2.0);
+}
+
+Answer to the final challenge
+
+#[test]
+fn zero() {
+    assert_eq!(volts(0), 0.0);
+}
+
+All three tests pass with the corrected formula. With integer division,
+only half_volt fails. Zero and 2,000 are both exact multiples of 1,000.
+That makes them poor tests for the loss of a fractional part.
